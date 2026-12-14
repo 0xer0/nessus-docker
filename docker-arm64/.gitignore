@@ -1,0 +1,5 @@
+# 构建物料体积太大，不入库；用 fetch_assets.sh 下载
+Nessus-*.deb
+all-2.0.tar.gz
+all-2.0.tar.gz.sig
+.DS_Store

@@ -1,0 +1,29 @@
+# syntax=docker/dockerfile:1.7
+# =============================================================================
+# Nessus 10.12.7 AMD64 — 瘦身版
+#   只装 Nessus 主程序 + 内置 1.1GB feed 包；不预编译插件 DB
+#   首次 docker run 时 entrypoint 自动：导入 feed → 编译插件 → 就绪
+#   image ≈ 2.2 GB
+# =============================================================================
+FROM --platform=linux/amd64 ubuntu:20.04
+ENV DEBIAN_FRONTEND=noninteractive TZ=Asia/Shanghai LANG=C.UTF-8 NESSUS_PLUGIN_SET=202612130850
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ca-certificates curl wget procps iproute2 libpcap0.8 libssl1.1 \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY Nessus-10.12.7-ubuntu1604_amd64.deb /tmp/nessus.deb
+RUN dpkg -i /tmp/nessus.deb && rm -f /tmp/nessus.deb && chmod +x /etc/init.d/nessusd
+
+COPY setup_slim.sh /usr/local/sbin/setup_slim.sh
+RUN chmod +x /usr/local/sbin/setup_slim.sh && /usr/local/sbin/setup_slim.sh && rm -f /usr/local/sbin/setup_slim.sh
+
+COPY all-2.0.tar.gz /opt/feed/all-2.0.tar.gz
+COPY all-2.0.tar.gz.sig /opt/feed/all-2.0.tar.gz.sig
+
+COPY entrypoint_slim.sh /nessus-entrypoint.sh
+COPY update_plugins.sh /nessus/update_plugins.sh
+RUN chmod +x /nessus-entrypoint.sh /nessus/update_plugins.sh && ln -sf /nessus/update_plugins.sh /usr/local/bin/nessus-update-plugins
+
+EXPOSE 8834
+ENTRYPOINT ["/nessus-entrypoint.sh"]
